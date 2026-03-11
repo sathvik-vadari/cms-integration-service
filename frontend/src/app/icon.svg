@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <!-- Sync / integration arrows forming a cycle -->
+  <g fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top-right arrow arc -->
+    <path d="M316 156 A120 120 0 0 1 356 316"/>
+    <!-- Bottom-left arrow arc -->
+    <path d="M196 356 A120 120 0 0 1 156 196"/>
+    <!-- Arrowhead top-right -->
+    <polyline points="280,136 320,156 300,196" stroke-width="32"/>
+    <!-- Arrowhead bottom-left -->
+    <polyline points="232,376 192,356 212,316" stroke-width="32"/>
+  </g>
+  <!-- Center dot representing the canonical data store -->
+  <circle cx="256" cy="256" r="28" fill="#fff"/>
+</svg>
