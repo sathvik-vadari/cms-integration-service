@@ -1,6 +1,6 @@
 # CMS Integration Service
 
-Unified Case Management System integration for [HelloCounsel.ai](https://hellocounsel.ai). Syncs case data from multiple CMS platforms into a single canonical store, exposes a sub-10ms fuzzy name-lookup API for voice agents, and provides an LLM-assisted self-serve onboarding dashboard so non-technical team members can configure new firms without writing code.
+Unified Case Management System integration that syncs case data from multiple CMS platforms into a single canonical store, exposes a sub-10ms fuzzy name-lookup API for voice agents, and provides an LLM-assisted self-serve onboarding dashboard so non-technical team members can configure new firms without writing code.
 
 ## Key Features
 
@@ -41,10 +41,10 @@ Unified Case Management System integration for [HelloCounsel.ai](https://helloco
                 │
     ┌───────────┴───────────┐
     │                       │
-┌───▼──────────────┐  ┌────▼─────────────────┐
-│  Lookup API      │  │  Onboarding Engine    │
-│  Voice agents    │  │  LLM auto-mapper +    │
-│  call this       │  │  Next.js HITL review  │
+┌───▼──────────────┐  ┌─────▼────────────────┐
+│  Lookup API      │  │  Onboarding Engine   │
+│  Voice agents    │  │  LLM auto-mapper +   │
+│  call this       │  │  Next.js HITL review │
 └──────────────────┘  └──────────────────────┘
 ```
 
@@ -89,22 +89,22 @@ The frontend starts at `http://localhost:3000`.
 
 The self-serve onboarding system eliminates developer dependency for configuring new firms.
 
-| Step | What Happens |
-|------|-------------|
-| 1. **Connect** | Select a firm from the dashboard. System fetches the live CMS schema — field names, types, and sample values. |
-| 2. **Auto-propose** | LLM analyzes field names + sample values and proposes a mapping for each CMS field to the canonical model. Each proposal gets a confidence score and reason. |
-| 3. **HITL Review** | Proposals shown in the review dashboard. Green = high confidence (auto-accepted). Yellow = medium (flagged). Red = low (blocked until resolved). |
-| 4. **Validate & Save** | System validates: required fields covered, no broken joins, no unresolved flags. Broken config cannot be saved. |
-| 5. **Apply at Runtime** | Saved mapping loaded by FieldMapper on next sync. No code change, no deployment. Audit log records full diff. |
+| Step                    | What Happens                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. **Connect**          | Select a firm from the dashboard. System fetches the live CMS schema — field names, types, and sample values.                                                |
+| 2. **Auto-propose**     | LLM analyzes field names + sample values and proposes a mapping for each CMS field to the canonical model. Each proposal gets a confidence score and reason. |
+| 3. **HITL Review**      | Proposals shown in the review dashboard. Green = high confidence (auto-accepted). Yellow = medium (flagged). Red = low (blocked until resolved).             |
+| 4. **Validate & Save**  | System validates: required fields covered, no broken joins, no unresolved flags. Broken config cannot be saved.                                              |
+| 5. **Apply at Runtime** | Saved mapping loaded by FieldMapper on next sync. No code change, no deployment. Audit log records full diff.                                                |
 
 ### Frontend Pages
 
-| Page | Route | Purpose |
-|------|-------|---------|
-| Firms list | `/` | Overview of all firms with mapping status and sync progress |
-| Add firm | `/firms/new` | Create a new firm and select its CMS provider |
-| Firm detail | `/firms/[id]` | Auth setup, trigger sync, fuzzy case lookup, view current field map |
-| Mapping review | `/onboarding/[sessionId]` | Review LLM proposals, accept/override/discard, apply mapping |
+| Page           | Route                     | Purpose                                                             |
+| -------------- | ------------------------- | ------------------------------------------------------------------- |
+| Firms list     | `/`                       | Overview of all firms with mapping status and sync progress         |
+| Add firm       | `/firms/new`              | Create a new firm and select its CMS provider                       |
+| Firm detail    | `/firms/[id]`             | Auth setup, trigger sync, fuzzy case lookup, view current field map |
+| Mapping review | `/onboarding/[sessionId]` | Review LLM proposals, accept/override/discard, apply mapping        |
 
 ## Testing the Clio Flow
 
@@ -152,38 +152,38 @@ Or use the frontend at `http://localhost:3000` — add a Filevine firm, start on
 
 ### Core
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/health` | GET | Liveness check |
-| `/ready` | GET | Readiness check (DB + scheduler) |
-| `/api/v1/firms/` | GET | List all firms |
-| `/api/v1/firms/` | POST | Create a firm |
-| `/api/v1/firms/{id}` | GET | Firm details |
-| `/api/v1/firms/{id}/field-map` | PUT | Update field mapping config |
-| `/api/v1/firms/{id}` | DELETE | Delete a firm |
-| `/api/v1/auth/clio/authorize` | GET | Start Clio OAuth2 flow |
-| `/api/v1/auth/clio/callback` | GET | Clio OAuth2 callback |
-| `/api/v1/sync/trigger/{firm_id}` | POST | Manual sync trigger (202 async) |
-| `/api/v1/sync/status/{firm_id}` | GET | Recent sync run history |
-| `/api/v1/cases/lookup` | GET | Fuzzy name lookup for voice agents |
+| Endpoint                         | Method | Description                        |
+| -------------------------------- | ------ | ---------------------------------- |
+| `/health`                        | GET    | Liveness check                     |
+| `/ready`                         | GET    | Readiness check (DB + scheduler)   |
+| `/api/v1/firms/`                 | GET    | List all firms                     |
+| `/api/v1/firms/`                 | POST   | Create a firm                      |
+| `/api/v1/firms/{id}`             | GET    | Firm details                       |
+| `/api/v1/firms/{id}/field-map`   | PUT    | Update field mapping config        |
+| `/api/v1/firms/{id}`             | DELETE | Delete a firm                      |
+| `/api/v1/auth/clio/authorize`    | GET    | Start Clio OAuth2 flow             |
+| `/api/v1/auth/clio/callback`     | GET    | Clio OAuth2 callback               |
+| `/api/v1/sync/trigger/{firm_id}` | POST   | Manual sync trigger (202 async)    |
+| `/api/v1/sync/status/{firm_id}`  | GET    | Recent sync run history            |
+| `/api/v1/cases/lookup`           | GET    | Fuzzy name lookup for voice agents |
 
 ### Onboarding
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/v1/onboarding/sessions` | POST | Start session: fetch schema, call LLM, save proposals |
-| `/api/v1/onboarding/sessions/{id}` | GET | Get session with all proposals |
-| `/api/v1/onboarding/sessions/by-firm/{firm_id}` | GET | List sessions for a firm |
-| `/api/v1/onboarding/proposals/{id}` | PUT | Update human decision (accept/override/discard) |
-| `/api/v1/onboarding/sessions/{id}/apply` | POST | Validate + save to `firms.field_map` + audit log |
+| Endpoint                                        | Method | Description                                           |
+| ----------------------------------------------- | ------ | ----------------------------------------------------- |
+| `/api/v1/onboarding/sessions`                   | POST   | Start session: fetch schema, call LLM, save proposals |
+| `/api/v1/onboarding/sessions/{id}`              | GET    | Get session with all proposals                        |
+| `/api/v1/onboarding/sessions/by-firm/{firm_id}` | GET    | List sessions for a firm                              |
+| `/api/v1/onboarding/proposals/{id}`             | PUT    | Update human decision (accept/override/discard)       |
+| `/api/v1/onboarding/sessions/{id}/apply`        | POST   | Validate + save to `firms.field_map` + audit log      |
 
 ### Filevine Mock
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/mock/filevine/auth/token` | POST | Mock OAuth token exchange |
-| `/mock/filevine/core/projects` | GET | Paginated project listing |
-| `/mock/filevine/core/projects/{id}` | GET | Single project by ID |
+| Endpoint                            | Method | Description               |
+| ----------------------------------- | ------ | ------------------------- |
+| `/mock/filevine/auth/token`         | POST   | Mock OAuth token exchange |
+| `/mock/filevine/core/projects`      | GET    | Paginated project listing |
+| `/mock/filevine/core/projects/{id}` | GET    | Single project by ID      |
 
 ## Project Structure
 
@@ -240,14 +240,14 @@ frontend/                       # Next.js 16 + React 19 + Tailwind CSS 4
 
 PostgreSQL 16 with `pg_trgm` extension for trigram fuzzy search.
 
-| Table | Purpose |
-|-------|---------|
-| `firms` | One row per law firm. Credentials, field_map, sync schedule. |
-| `cases` | Canonical case store. Trigram GIN index on `client_name`. |
-| `sync_log` | Audit trail of every sync run. Cursor state for crash-resume. |
-| `onboarding_sessions` | LLM analysis sessions — model, tokens, latency, raw response. |
+| Table                  | Purpose                                                                 |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `firms`                | One row per law firm. Credentials, field_map, sync schedule.            |
+| `cases`                | Canonical case store. Trigram GIN index on `client_name`.               |
+| `sync_log`             | Audit trail of every sync run. Cursor state for crash-resume.           |
+| `onboarding_sessions`  | LLM analysis sessions — model, tokens, latency, raw response.           |
 | `onboarding_proposals` | Per-field mapping proposals with confidence scores and human decisions. |
-| `field_mapping_audit` | Full before/after snapshots whenever `field_map` changes. |
+| `field_mapping_audit`  | Full before/after snapshots whenever `field_map` changes.               |
 
 ## Running Tests
 
@@ -257,15 +257,15 @@ pytest -v
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Python 3.11, FastAPI, SQLAlchemy 2 (async), Pydantic v2 |
-| Database | PostgreSQL 16, `pg_trgm`, Alembic migrations |
-| Sync | APScheduler 3.x, incremental cursor-based pagination |
-| Search | `pg_trgm` GIN index + RapidFuzz reranking |
-| LLM | Azure OpenAI (GPT) via `openai` SDK |
-| Frontend | Next.js 16, React 19, Tailwind CSS 4 |
-| Dev tools | uv, Ruff, pytest, Docker Compose |
+| Layer     | Technology                                              |
+| --------- | ------------------------------------------------------- |
+| Backend   | Python 3.11, FastAPI, SQLAlchemy 2 (async), Pydantic v2 |
+| Database  | PostgreSQL 16, `pg_trgm`, Alembic migrations            |
+| Sync      | APScheduler 3.x, incremental cursor-based pagination    |
+| Search    | `pg_trgm` GIN index + RapidFuzz reranking               |
+| LLM       | Azure OpenAI (GPT) via `openai` SDK                     |
+| Frontend  | Next.js 16, React 19, Tailwind CSS 4                    |
+| Dev tools | uv, Ruff, pytest, Docker Compose                        |
 
 ## Key Design Decisions
 
