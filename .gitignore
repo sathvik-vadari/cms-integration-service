@@ -1,22 +1,44 @@
 __pycache__/
 *.pyc
 *.pyo
+
+# Environment
 .env
+.env.local
 .venv/
 venv/
+
+# Build / packaging
 *.egg-info/
 dist/
 build/
+uv.lock
+
+# IDE
 .idea/
 .vscode/
+.cursor/
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Database files
 *.db
 *.sqlite3
+
+# Testing / linting
 .pytest_cache/
 .ruff_cache/
 htmlcov/
 .coverage
+
+# Frontend
 node_modules/
 .next/
 frontend/.next/
 frontend/node_modules/
+frontend/.env.local
+
+# Misc
+*.log

@@ -37,6 +37,19 @@ class BaseProvider(ABC):
         """Return True if the provider is reachable and credentials are valid."""
         ...
 
+    @abstractmethod
+    async def inspect_schema(self, credentials: dict) -> list[dict]:
+        """
+        Fetch a few real records and extract field metadata for LLM mapping.
+
+        Returns a list of dicts, each with:
+          - field_key: dotted path like "client.first_name"
+          - label: human-readable name
+          - type: inferred type ("string", "number", "date", etc.)
+          - samples: list of 3-5 sample values from real records
+        """
+        ...
+
     @property
     @abstractmethod
     def provider_name(self) -> str:

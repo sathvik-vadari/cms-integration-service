@@ -189,3 +189,51 @@ class TestEdgeCases:
         mapper = FieldMapper({"name": {"bad_key": "bad_value"}})
         result = mapper.map({"name": "test"})
         assert result["name"] is None
+
+
+class TestExtraFieldsMapping:
+    """Tests for the extra_fields bucket in field maps."""
+
+    def test_extra_fields_extracted(self):
+        mapper = FieldMapper({
+            "client_name": {"source": ["name"]},
+            "extra_fields": {
+                "insurance_company": {"source": ["insurance_co"]},
+                "accident_date": {"source": ["accident_dt"]},
+            },
+        })
+        result = mapper.map({
+            "name": "John Smith",
+            "insurance_co": "Acme Insurance",
+            "accident_dt": "2025-06-15",
+        })
+        assert result["client_name"] == "John Smith"
+        assert result["extra_fields"]["insurance_company"] == "Acme Insurance"
+        assert result["extra_fields"]["accident_date"] == "2025-06-15"
+
+    def test_extra_fields_missing_gracefully(self):
+        mapper = FieldMapper({
+            "client_name": {"source": ["name"]},
+            "extra_fields": {
+                "insurance_company": {"source": ["insurance_co"]},
+            },
+        })
+        result = mapper.map({"name": "John"})
+        assert result["extra_fields"]["insurance_company"] is None
+
+    def test_no_extra_fields_key_when_absent(self):
+        mapper = FieldMapper({"client_name": {"source": ["name"]}})
+        result = mapper.map({"name": "John"})
+        assert "extra_fields" not in result
+
+    def test_extra_fields_with_concat(self):
+        mapper = FieldMapper({
+            "extra_fields": {
+                "full_address": {
+                    "source": ["street", "city", "state"],
+                    "join": ", ",
+                },
+            },
+        })
+        result = mapper.map({"street": "123 Main", "city": "Springfield", "state": "IL"})
+        assert result["extra_fields"]["full_address"] == "123 Main, Springfield, IL"

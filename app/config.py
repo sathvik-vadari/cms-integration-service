@@ -11,7 +11,12 @@ class Settings(BaseSettings):
     clio_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/clio/callback"
     clio_base_url: str = "https://app.clio.com"
 
-    filevine_base_url: str = "http://localhost:8001"
+    filevine_base_url: str = "http://127.0.0.1:8000"
+
+    azure_openai_endpoint: str = ""
+    azure_openai_api_key: str = ""
+    azure_openai_deployment: str = ""
+    azure_openai_api_version: str = "2024-12-01-preview"
 
     default_sync_interval_minutes: int = 15
 

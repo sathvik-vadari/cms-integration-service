@@ -205,6 +205,7 @@ class SyncEngine:
             email=mapped.get("email"),
             date_opened=self._parse_date(mapped.get("date_opened")),
             date_closed=self._parse_date(mapped.get("date_closed")),
+            extra_fields=mapped.get("extra_fields", {}),
             raw_payload=raw,
             etag=raw.get("etag"),
             sync_log_id=sync_log_id,
@@ -225,6 +226,7 @@ class SyncEngine:
                 "email": stmt.excluded.email,
                 "date_opened": stmt.excluded.date_opened,
                 "date_closed": stmt.excluded.date_closed,
+                "extra_fields": stmt.excluded.extra_fields,
                 "raw_payload": stmt.excluded.raw_payload,
                 "etag": stmt.excluded.etag,
                 "sync_log_id": stmt.excluded.sync_log_id,
@@ -237,13 +239,21 @@ class SyncEngine:
 
     @staticmethod
     def _parse_date(value: str | date | None) -> date | None:
-        """Convert a date string (e.g. '2026-03-10') to a date object."""
+        """Convert a date or datetime string to a date object.
+        Handles both '2026-03-10' and '2024-03-15T09:22:00Z' formats.
+        """
         if value is None:
             return None
-        if isinstance(value, date):
+        if isinstance(value, date) and not isinstance(value, datetime):
             return value
+        if isinstance(value, datetime):
+            return value.date()
         try:
             return date.fromisoformat(value)
+        except ValueError:
+            pass
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
         except (ValueError, TypeError):
             return None
 

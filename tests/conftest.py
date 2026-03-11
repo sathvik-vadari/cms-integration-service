@@ -1,8 +1,8 @@
 """
 Test fixtures for the CMS Integration Service.
 
-Uses NullPool for the test engine so asyncpg connections aren't reused
-across event loop boundaries (which causes "different loop" errors).
+Uses a dedicated test database (hellocounsel_test) so tests never touch dev data.
+NullPool avoids "different loop" errors with asyncpg.
 """
 
 import uuid
@@ -15,11 +15,28 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
-from app.models.db import Case, Firm
+from app.models.db import Base, Case, Firm
+
+TEST_DATABASE_URL = settings.database_url.rsplit("/", 1)[0] + "/hellocounsel_test"
 
 
 def _make_test_engine():
-    return create_async_engine(settings.database_url, echo=False, poolclass=NullPool)
+    return create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def _create_test_tables():
+    """Create all tables in the test database once per test session."""
+    engine = _make_test_engine()
+    async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
+        await conn.run_sync(Base.metadata.create_all)
+    await engine.dispose()
+    yield
+    engine = _make_test_engine()
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture
@@ -31,7 +48,10 @@ async def db():
         yield session
     # Cleanup
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE cases, sync_log, firms CASCADE"))
+        await conn.execute(text(
+            "TRUNCATE cases, sync_log, field_mapping_audit, "
+            "onboarding_proposals, onboarding_sessions, firms CASCADE"
+        ))
     await engine.dispose()
 
 
@@ -41,7 +61,7 @@ async def client(db: AsyncSession):
     HTTP test client. Uses a test app (no lifespan/scheduler).
     Overrides get_db to use a fresh NullPool engine per request.
     """
-    from app.api import auth, case_lookup, firms, health, sync_routes
+    from app.api import auth, case_lookup, firms, health, onboarding, sync_routes
     from app.database import get_db
     from fastapi import FastAPI
 
@@ -51,6 +71,7 @@ async def client(db: AsyncSession):
     test_app.include_router(firms.router)
     test_app.include_router(case_lookup.router)
     test_app.include_router(sync_routes.router)
+    test_app.include_router(onboarding.router)
 
     app_engine = _make_test_engine()
     app_session_factory = async_sessionmaker(

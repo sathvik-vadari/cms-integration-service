@@ -96,6 +96,55 @@ class ClioProvider(BaseProvider):
 
                 params["page_token"] = next_cursor
 
+    async def inspect_schema(self, credentials: dict) -> list[dict]:
+        """Fetch a few Clio matters and extract field metadata for LLM mapping."""
+        access_token = credentials["access_token"]
+        base_url = f"{settings.clio_base_url}/api/v4/matters.json"
+        params = {"fields": CLIO_MATTERS_FIELDS, "limit": 5}
+
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            headers = {"Authorization": f"Bearer {access_token}"}
+            response = await client.get(base_url, params=params, headers=headers)
+            if response.status_code == 401:
+                access_token = await self._refresh_token(credentials)
+                headers = {"Authorization": f"Bearer {access_token}"}
+                response = await client.get(base_url, params=params, headers=headers)
+            response.raise_for_status()
+            matters = response.json().get("data", [])
+
+        return self._extract_field_metadata(matters)
+
+    @staticmethod
+    def _extract_field_metadata(records: list[dict]) -> list[dict]:
+        """Walk through sample records and build per-field metadata."""
+        fields: dict[str, dict] = {}
+
+        def _walk(obj: dict | list, prefix: str = ""):
+            if isinstance(obj, dict):
+                for key, val in obj.items():
+                    path = f"{prefix}.{key}" if prefix else key
+                    if isinstance(val, dict):
+                        _walk(val, path)
+                    elif isinstance(val, list):
+                        _walk(val, path)
+                    else:
+                        if path not in fields:
+                            fields[path] = {
+                                "field_key": path,
+                                "label": path.replace(".", " > ").replace("_", " ").title(),
+                                "type": type(val).__name__ if val is not None else "string",
+                                "samples": [],
+                            }
+                        if val is not None and len(fields[path]["samples"]) < 5:
+                            sample = str(val)
+                            if sample not in fields[path]["samples"]:
+                                fields[path]["samples"].append(sample)
+
+        for record in records:
+            _walk(record)
+
+        return list(fields.values())
+
     async def health_check(self, credentials: dict) -> bool:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:

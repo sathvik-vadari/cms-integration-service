@@ -56,6 +56,7 @@ async def lookup_by_name(
         text("""
             SELECT id, client_name, case_number, status, practice_area,
                    assigned_attorney, phone, email, date_opened, date_closed,
+                   extra_fields,
                    similarity(client_name, :query) AS trgm_score
             FROM cases
             WHERE firm_id = CAST(:firm_id AS uuid)
@@ -101,6 +102,7 @@ async def lookup_by_name(
             email=row["email"],
             date_opened=row["date_opened"],
             date_closed=row["date_closed"],
+            extra_fields=row.get("extra_fields", {}),
             match_score=round(score, 1),
         )
         for row, score in top

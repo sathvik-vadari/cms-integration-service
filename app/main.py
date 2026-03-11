@@ -9,8 +9,10 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, case_lookup, firms, health, sync_routes
+from app.api import auth, case_lookup, firms, health, onboarding, sync_routes
+from app.mock.filevine_mock import router as filevine_mock_router
 from app.sync.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(
@@ -38,11 +40,26 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(firms.router)
 app.include_router(case_lookup.router)
 app.include_router(sync_routes.router)
+app.include_router(onboarding.router)
+app.include_router(filevine_mock_router)
 
 if __name__ == "__main__":
     import uvicorn

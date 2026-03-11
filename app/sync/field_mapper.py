@@ -37,9 +37,25 @@ class FieldMapper:
         """
         Apply the field_map config to a raw CMS payload.
         Returns a dict with canonical field names as keys.
+
+        The special key "extra_fields" is treated as a nested dict of
+        additional mappings that get flattened into result["extra_fields"].
         """
         result = {}
         for canonical_field, config in self.field_map.items():
+            if canonical_field == "extra_fields" and isinstance(config, dict):
+                extras = {}
+                for extra_key, extra_config in config.items():
+                    try:
+                        extras[extra_key] = self._resolve(raw, extra_config)
+                    except Exception:
+                        logger.warning(
+                            "FieldMapper: failed to resolve extra_fields.%s", extra_key
+                        )
+                        extras[extra_key] = None
+                result["extra_fields"] = extras
+                continue
+
             try:
                 result[canonical_field] = self._resolve(raw, config)
             except Exception:

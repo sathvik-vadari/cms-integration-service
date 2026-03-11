@@ -53,17 +53,11 @@ async def trigger_sync(
     if running.scalar_one_or_none():
         raise HTTPException(status_code=409, detail="Sync already running for this firm")
 
-    # Create a placeholder sync_log so we can return its ID
-    sync_log = SyncLog(firm_id=firm_id, trigger="manual", status="pending")
-    db.add(sync_log)
-    await db.commit()
-    await db.refresh(sync_log)
-
     background_tasks.add_task(_run_sync_background, firm_id)
 
     return SyncTriggerResponse(
         message="Sync triggered",
-        sync_log_id=sync_log.id,
+        sync_log_id=firm_id,
         firm_id=firm_id,
     )
 

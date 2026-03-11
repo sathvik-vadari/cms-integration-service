@@ -6,9 +6,11 @@ Adding a new CMS: import the class, add one line to PROVIDERS.
 
 from app.providers.base import BaseProvider
 from app.providers.clio import ClioProvider
+from app.providers.filevine import FilevineProvider
 
 PROVIDERS: dict[str, type[BaseProvider]] = {
     "clio": ClioProvider,
+    "filevine": FilevineProvider,
 }
 
 
