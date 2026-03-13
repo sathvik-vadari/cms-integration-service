@@ -124,7 +124,7 @@ curl -X POST http://localhost:8000/api/v1/sync/trigger/<FIRM_ID>
 curl "http://localhost:8000/api/v1/cases/lookup?name=Jon+Smyth&firm_id=<FIRM_ID>"
 ```
 
-## Testing the Filevine Flow
+## Testing the Filevine Flow (Mock)
 
 The Filevine mock server runs inside the same process at `/mock/filevine/*`. No separate service needed.
 
@@ -148,6 +148,44 @@ curl "http://localhost:8000/api/v1/cases/lookup?name=Jon+Carmike&firm_id=<FIRM_I
 
 Or use the frontend at `http://localhost:3000` — add a Filevine firm, start onboarding, review the AI-proposed mappings, apply, trigger sync, and search.
 
+## Testing the Filevine Flow (Live API)
+
+The live Filevine integration uses their gateway API with Personal Access Token (PAT) auth.
+No OAuth redirect needed — credentials are exchanged in a single POST call.
+
+### Prerequisites
+
+1. In Filevine → Settings → Access Tokens, generate a **Personal Access Token (PAT)**
+2. In the **Client Secret** tab, create a client ID and client secret
+
+### Connect a live firm
+
+```bash
+# 1. Create the firm
+curl -X POST http://localhost:8000/api/v1/firms/ \
+  -H "Content-Type: application/json" \
+  -d '{"name": "My Live Filevine Firm", "cms_provider": "filevine"}'
+
+# 2. Connect credentials (exchanges PAT → bearer token, resolves org/user IDs)
+curl -X POST http://localhost:8000/api/v1/auth/filevine/connect \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firm_id": "<FIRM_ID>",
+    "client_id": "<your client_id>",
+    "client_secret": "<your client_secret>",
+    "pat": "<your Personal Access Token>"
+  }'
+# Response includes org_id, user_id, org_name for verification
+
+# 3. Trigger sync
+curl -X POST http://localhost:8000/api/v1/sync/trigger/<FIRM_ID>
+
+# 4. Lookup
+curl "http://localhost:8000/api/v1/cases/lookup?name=Jon+Smith&firm_id=<FIRM_ID>"
+```
+
+The bearer token is cached in `firms.credentials` and auto-refreshed before expiry — no manual re-auth needed.
+
 ## API Endpoints
 
 ### Core
@@ -163,6 +201,7 @@ Or use the frontend at `http://localhost:3000` — add a Filevine firm, start on
 | `/api/v1/firms/{id}`             | DELETE | Delete a firm                      |
 | `/api/v1/auth/clio/authorize`    | GET    | Start Clio OAuth2 flow             |
 | `/api/v1/auth/clio/callback`     | GET    | Clio OAuth2 callback               |
+| `/api/v1/auth/filevine/connect`  | POST   | Exchange Filevine PAT for token    |
 | `/api/v1/sync/trigger/{firm_id}` | POST   | Manual sync trigger (202 async)    |
 | `/api/v1/sync/status/{firm_id}`  | GET    | Recent sync run history            |
 | `/api/v1/cases/lookup`           | GET    | Fuzzy name lookup for voice agents |

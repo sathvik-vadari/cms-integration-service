@@ -13,6 +13,10 @@ class Settings(BaseSettings):
 
     filevine_base_url: str = "http://127.0.0.1:8000"
 
+    # Live Filevine gateway credentials (leave blank to use mock)
+    filevine_identity_url: str = "https://identity.filevine.com"
+    filevine_gateway_url: str = "https://api.filevine.io"
+
     azure_openai_endpoint: str = ""
     azure_openai_api_key: str = ""
     azure_openai_deployment: str = ""

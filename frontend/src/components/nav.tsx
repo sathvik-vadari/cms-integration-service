@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "./logo";
 
 export function Nav() {
   const pathname = usePathname();
@@ -10,9 +11,7 @@ export function Nav() {
     <nav className="border-b border-neutral-800/60 sticky top-0 z-50 bg-neutral-950/80 backdrop-blur-sm">
       <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3">
-          <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-bold">
-            HC
-          </div>
+          <Logo />
           <span className="text-sm font-semibold tracking-tight text-neutral-100">
             HelloCounsel
           </span>
